@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#000000">
+<title>Guia ZOPS — Zig</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0;}
+
+:root{
+  --blue:#00AEEF;
+  --bg:#020A14;
+  --card:#061828;
+  --card2:#0A2035;
+  --border:rgba(0,174,239,0.2);
+  --text:#E8F4FF;
+  --muted:#7DB8D8;
+}
+
+html,body{
+  min-height:100%;
+  background:var(--bg);
+  font-family:'Space Grotesk',sans-serif;
+  color:var(--text);
+  overflow-x:hidden;
+  -webkit-text-size-adjust:100%;
+}
+
+/* ── HEADER ── */
+.header{
+  position:sticky;top:0;z-index:200;
+  background:#000;
+  border-bottom:1px solid var(--border);
+  padding:14px 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.header-info{flex:1;min-width:0;}
+.header-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--blue);margin-bottom:2px;}
+.header-title{font-size:15px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.badge{
+  background:rgba(0,174,239,0.12);border:1px solid rgba(0,174,239,0.35);
+  color:var(--blue);font-size:10px;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;padding:5px 12px;border-radius:20px;white-space:nowrap;
+}
+
+/* ── PROGRESS ── */
+.prog-wrap{display:flex;gap:3px;padding:8px 16px;background:#000;}
+.prog-seg{flex:1;height:3px;border-radius:2px;background:rgba(0,174,239,0.15);transition:background .3s;}
+.prog-seg.done{background:var(--blue);}
+
+/* ── NAV ── */
+.nav-scroll{
+  position:sticky;top:57px;z-index:190;
+  display:flex;gap:4px;padding:10px 16px;
+  background:var(--bg);border-bottom:1px solid var(--border);
+  overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;
+  -webkit-overflow-scrolling:touch;
+}
+.nav-scroll::-webkit-scrollbar{display:none;}
+
+.nav-btn{
+  display:flex;align-items:center;gap:5px;
+  padding:9px 13px;border-radius:8px;
+  border:1px solid transparent;background:transparent;
+  color:var(--muted);
+  font-family:'Space Grotesk',sans-serif;
+  font-size:12px;font-weight:500;
+  white-space:nowrap;
+  cursor:pointer;
+  /* touch-friendly */
+  min-height:44px;
+  -webkit-appearance:none;
+  appearance:none;
+  user-select:none;
+  -webkit-user-select:none;
+  touch-action:manipulation;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.nav-btn .num{
+  background:rgba(0,174,239,0.12);color:var(--blue);
+  font-size:9px;font-weight:700;width:18px;height:18px;
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:'DM Mono',monospace;flex-shrink:0;
+  pointer-events:none;
+}
+.nav-btn.active{background:rgba(0,174,239,0.15);border-color:rgba(0,174,239,0.4);color:var(--blue);}
+.nav-btn.active .num{background:var(--blue);color:#000;}
+
+/* ── CONTENT ── */
+.content{padding:20px 16px 100px;}
+.section{display:none;}
+.section.active{display:block;}
+
+/* ── SEC HEADER ── */
+.sec-header{display:flex;align-items:flex-start;gap:12px;margin-bottom:20px;}
+.sec-icon{
+  width:44px;height:44px;border-radius:12px;flex-shrink:0;
+  background:rgba(0,174,239,0.12);border:1px solid rgba(0,174,239,0.3);
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+}
+.sec-title{font-size:18px;font-weight:700;color:var(--text);margin-bottom:3px;line-height:1.2;}
+.sec-desc{font-size:12.5px;color:var(--muted);line-height:1.5;}
+
+/* ── BREADCRUMB ── */
+.bc{
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px;
+  font-size:10px;color:var(--muted);margin-bottom:14px;
+  padding:8px 10px;background:var(--card);border-radius:6px;
+  border:1px solid var(--border);font-family:'DM Mono',monospace;line-height:1.6;
+}
+.bc-sep{color:rgba(0,174,239,0.4);}
+.bc-cur{color:var(--blue);font-weight:600;}
+
+/* ── ALERTS ── */
+.alert{
+  display:flex;align-items:flex-start;gap:9px;
+  background:rgba(255,180,0,0.08);border:1px solid rgba(255,180,0,0.25);
+  border-radius:8px;padding:11px 13px;margin-bottom:16px;
+  font-size:12.5px;color:#F5C842;line-height:1.5;
+}
+.alert .ico{flex-shrink:0;margin-top:1px;}
+.alert.info{background:rgba(0,174,239,0.08);border-color:rgba(0,174,239,0.2);color:#7DD4F8;}
+.alert.ok{background:rgba(0,220,100,0.07);border-color:rgba(0,220,100,0.2);color:#5DDDA0;}
+
+/* ── STEPS ── */
+.steps-label{font-size:10px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--blue);margin-bottom:10px;}
+.steps{display:flex;flex-direction:column;gap:7px;margin-bottom:16px;}
+.step{
+  display:flex;align-items:flex-start;gap:11px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:10px;padding:11px 13px;
+}
+.snum{
+  width:22px;height:22px;border-radius:50%;background:var(--blue);
+  color:#000;font-size:10px;font-weight:700;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'DM Mono',monospace;margin-top:2px;
+}
+.stxt{font-size:13px;color:var(--text);line-height:1.6;}
+.stxt strong{font-weight:600;color:var(--blue);}
+
+/* ── TIP ── */
+.tip{
+  display:flex;gap:9px;
+  background:rgba(0,174,239,0.06);border-left:3px solid var(--blue);
+  border-radius:0 8px 8px 0;padding:11px 13px;margin-bottom:14px;
+  font-size:12.5px;color:var(--muted);line-height:1.5;font-style:italic;
+}
+
+/* ── GRID 2 ── */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;}
+.card-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--blue);margin-bottom:5px;}
+.card-txt{font-size:12px;color:var(--muted);line-height:1.5;}
+
+/* ── 8 PASSOS ── */
+.grid8{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:16px;}
+.p8{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:9px 11px;}
+.p8-num{font-family:'DM Mono',monospace;font-size:9px;color:var(--blue);margin-bottom:3px;}
+.p8-txt{font-size:11.5px;color:var(--text);}
+.p8.hl{border-color:rgba(0,174,239,0.45);}
+
+/* ── DIVIDER ── */
+hr{border:none;border-top:1px solid var(--border);margin:18px 0;}
+
+/* ── TAGS ── */
+.tag{display:inline-flex;align-items:center;gap:4px;background:rgba(0,174,239,0.1);border:1px solid rgba(0,174,239,0.25);color:var(--blue);font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;margin:0 5px 6px 0;}
+.tag.or{background:rgba(255,150,0,0.1);border-color:rgba(255,150,0,0.25);color:#F5A623;}
+
+/* ── FAQ ── */
+.faq-list{display:flex;flex-direction:column;gap:7px;}
+.faq{
+  background:var(--card2);border:1px solid var(--border);
+  border-radius:8px;overflow:hidden;
+}
+.faq-q{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:13px 13px;
+  font-size:13px;font-weight:500;color:var(--text);gap:10px;
+  cursor:pointer;
+  /* touch-friendly */
+  min-height:48px;
+  user-select:none;
+  -webkit-user-select:none;
+  touch-action:manipulation;
+}
+.faq-arr{font-size:18px;color:var(--blue);flex-shrink:0;transition:transform .2s;pointer-events:none;}
+.faq-a{
+  display:none;padding:0 13px 13px;
+  font-size:12.5px;color:var(--muted);line-height:1.6;
+  border-top:1px solid var(--border);padding-top:10px;
+}
+.faq.open .faq-arr{transform:rotate(90deg);}
+.faq.open .faq-a{display:block;}
+
+/* ── FOOTER ── */
+.footer{
+  position:fixed;bottom:0;left:0;right:0;z-index:200;
+  background:rgba(2,10,20,0.97);
+  border-top:1px solid var(--border);
+  padding:10px 16px;
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:11px;color:rgba(125,184,216,0.45);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+
+/* ── DESKTOP ── */
+@media(min-width:600px){
+  .header{padding:18px 28px;}
+  .header-title{font-size:18px;}
+  .prog-wrap{padding:10px 28px;}
+  .nav-scroll{top:66px;padding:12px 28px;}
+  .content{padding:24px 28px 100px;max-width:760px;margin:0 auto;}
+  .footer{padding:12px 28px;}
+  .sec-title{font-size:20px;}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-info">
+    <div class="header-label">Guia de Bolso Técnico</div>
+    <div class="header-title">ZOPS — Processos Operacionais</div>
+  </div>
+  <div class="badge">GO LIVE</div>
+</div>
+
+<div class="prog-wrap" id="prog">
+  <div class="prog-seg done"></div>
+  <div class="prog-seg"></div><div class="prog-seg"></div><div class="prog-seg"></div>
+  <div class="prog-seg"></div><div class="prog-seg"></div><div class="prog-seg"></div>
+</div>
+
+<div class="nav-scroll" id="nav">
+  <button class="nav-btn active" data-sec="0"><span class="num">1</span> Conferência</button>
+  <button class="nav-btn" data-sec="1"><span class="num">2</span> Plano Op.</button>
+  <button class="nav-btn" data-sec="2"><span class="num">3</span> Pontos de Venda</button>
+  <button class="nav-btn" data-sec="3"><span class="num">4</span> Estoque</button>
+  <button class="nav-btn" data-sec="4"><span class="num">5</span> Cartões</button>
+  <button class="nav-btn" data-sec="5"><span class="num">6</span> Fechamento</button>
+  <button class="nav-btn" data-sec="6"><span class="num">7</span> Report</button>
+</div>
+
+<div class="content">
+
+  <!-- ══ 1 CONFERÊNCIA ══ -->
+  <div class="section active" id="sec0">
+    <div class="sec-header">
+      <div class="sec-icon">🗂️</div>
+      <div>
+        <div class="sec-title">Conferência de Equipamentos</div>
+        <div class="sec-desc">Primeira tela ao chegar no evento. Obrigatória antes de qualquer outra ação.</div>
+      </div>
+    </div>
+    <div class="bc"><span>Menu lateral</span><span class="bc-sep">›</span><span class="bc-cur">Plano Operacional</span><span class="bc-sep">→</span><span>Conferência abre automaticamente</span></div>
+    <div class="alert"><span class="ico">⚠️</span>Se aparecer <strong>"Nenhuma OS selecionada"</strong>, a OS não foi vinculada — fale com o coordenador.</div>
+
+    <div class="steps-label">Passo a passo da contagem</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Abra as caixas e separe os equipamentos por tipo.</div></div>
+      <div class="step"><div class="snum">2</div><div class="stxt">Para cada tipo (Terminais, Carregadores, Cabos), conte quantos você tem.</div></div>
+      <div class="step"><div class="snum">3</div><div class="stxt">Digite o número encontrado no campo ao lado de cada equipamento.</div></div>
+      <div class="step"><div class="snum">4</div><div class="stxt">Clique em <strong>Finalizar Conferência</strong> após preencher tudo.</div></div>
+      <div class="step"><div class="snum">5</div><div class="stxt">Clique em <strong>Confirmar</strong> na mensagem de confirmação.</div></div>
+    </div>
+    <div class="tip">💡 Você não vê o número esperado antes de finalizar — de propósito! A contagem fica mais honesta assim.</div>
+
+    <div class="steps-label">O que aparece depois</div>
+    <div class="grid2">
+      <div class="card"><div class="card-title" style="color:#4ECBA0">✅ Tudo igual</div><div class="card-txt">Abas desbloqueiam. Pode operar normalmente.</div></div>
+      <div class="card"><div class="card-title" style="color:#F5A623">⚠️ Tem diferença</div><div class="card-txt">Aviso laranja. Baixe o PDF e investigue.</div></div>
+    </div>
+    <div class="alert ok"><span class="ico">✅</span>Após finalizar ficam disponíveis: <strong>Plano Op. · PDVs · Estoque · Cartões · Fechamento · Report</strong></div>
+    <div class="alert"><span class="ico">🔒</span>Depois de finalizar, <strong>não é possível refazer</strong> pela tela. Precisou corrigir? Fale com o coordenador.</div>
+    <div class="step"><div class="snum">📱</div><div class="stxt"><strong>No celular:</strong> botão azul flutuante no canto inferior direito para navegar entre telas.</div></div>
+
+    <hr>
+    <div class="steps-label">Dúvidas frequentes</div>
+    <div class="faq-list">
+      <div class="faq"><div class="faq-q"><span>Já tem conferência feita?</span><span class="faq-arr">›</span></div><div class="faq-a">A tela abre direto no resultado — você não precisa contar de novo.</div></div>
+      <div class="faq"><div class="faq-q"><span>Evento terminou antes de eu abrir?</span><span class="faq-arr">›</span></div><div class="faq-a">O sistema preenche automaticamente e avisa com banner amarelo.</div></div>
+      <div class="faq"><div class="faq-q"><span>Preciso importar PDVs de outra OS?</span><span class="faq-arr">›</span></div><div class="faq-a">Use o botão <strong>Sincronizar OS</strong> para importar PDVs de outra ordem de serviço.</div></div>
+    </div>
+  </div>
+
+  <!-- ══ 2 PLANO OPERACIONAL ══ -->
+  <div class="section" id="sec1">
+    <div class="sec-header">
+      <div class="sec-icon">📄</div>
+      <div>
+        <div class="sec-title">Plano Operacional</div>
+        <div class="sec-desc">Mapa do evento: qual terminal está em qual PDV, responsável e insumos alocados.</div>
+      </div>
+    </div>
+    <div class="bc"><span>Menu lateral</span><span class="bc-sep">›</span><span class="bc-cur">Plano Operacional</span></div>
+    <div class="alert info"><span class="ico">ℹ️</span>Só disponível <strong>após finalizar a conferência.</strong></div>
+
+    <div class="steps-label">Localizar um terminal</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">No campo de busca, digite: número de série, modelo, nome do operador ou PDV.</div></div>
+      <div class="step"><div class="snum">2</div><div class="stxt">A lista filtra automaticamente enquanto você digita.</div></div>
+      <div class="step"><div class="snum">3</div><div class="stxt">Você verá: qual PDV tem o terminal, quem é o operador e o número do aparelho.</div></div>
+    </div>
+    <div class="tip">💡 Cliente ligou dizendo que um terminal travou? Digite o número de série aqui e você sabe imediatamente onde ele está.</div>
+
+    <div class="steps-label">Trocar nome do operador</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Localize o terminal na lista.</div></div>
+      <div class="step"><div class="snum">2</div><div class="stxt">Clique no nome do operador — vira campo editável.</div></div>
+      <div class="step"><div class="snum">3</div><div class="stxt">Digite o novo nome e pressione <strong>Enter</strong>. Confirme na janela.</div></div>
+    </div>
+    <div class="alert"><span class="ico">⚠️</span>Pressionar <strong>Tab</strong> ou clicar fora também abre a confirmação. Para cancelar sem salvar: <strong>Esc</strong>.</div>
+
+    <div class="steps-label">Copiar listas</div>
+    <div style="margin-bottom:14px"><span class="tag">📋 Copiar seriais</span><span class="tag or">📦 Copiar insumos</span></div>
+    <div class="tip">💡 A cópia respeita o filtro — se buscou por um PDV, só copia o que apareceu.</div>
+
+    <hr>
+    <div class="steps-label">Dúvidas frequentes</div>
+    <div class="faq-list">
+      <div class="faq"><div class="faq-q"><span>Os números do topo não mudaram com meu filtro?</span><span class="faq-arr">›</span></div><div class="faq-a">Normal — mostram o total geral do evento, não o filtrado.</div></div>
+      <div class="faq"><div class="faq-q"><span>Editei o operador mas voltou ao que estava?</span><span class="faq-arr">›</span></div><div class="faq-a">Erro de conexão. Tente de novo.</div></div>
+      <div class="faq"><div class="faq-q"><span>Dados desatualizados?</span><span class="faq-arr">›</span></div><div class="faq-a">Clique no botão <strong>Atualizar</strong> para recarregar os dados mais recentes.</div></div>
+    </div>
+  </div>
+
+  <!-- ══ 3 PONTOS DE VENDA ══ -->
+  <div class="section" id="sec2">
+    <div class="sec-header">
+      <div class="sec-icon">📍</div>
+      <div>
+        <div class="sec-title">Pontos de Venda</div>
+        <div class="sec-desc">Tela mais usada: entrega, devolução, transferência e registro de avarias.</div>
+      </div>
+    </div>
+    <div class="bc"><span>Menu lateral</span><span class="bc-sep">›</span><span class="bc-cur">Pontos de Venda</span></div>
+    <div class="alert info"><span class="ico">ℹ️</span>Só disponível <strong>após finalizar a conferência.</strong></div>
+
+    <div class="steps-label">📤 Entregar PDV ao parceiro</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Clique no nome do PDV na lista.</div></div>
+      <div class="step"><div class="snum">2</div><div class="stxt">Janela abre na aba <strong>Entrega</strong>. Confira a lista de equipamentos.</div></div>
+      <div class="step"><div class="snum">3</div><div class="stxt">Marque os 4 termos: Compartilhamento, Responsabilidade, Treinamento, Conferência.</div></div>
+      <div class="step"><div class="snum">4</div><div class="stxt">Preencha: nome, telefone, e-mail e CPF do parceiro.</div></div>
+      <div class="step"><div class="snum">5</div><div class="stxt">Colete a assinatura. Use <strong>Expandir</strong> se precisar de mais espaço.</div></div>
+      <div class="step"><div class="snum">6</div><div class="stxt">Clique em <strong>Confirmar Entrega</strong>. Status muda para "Entregue".</div></div>
+    </div>
+
+    <div class="steps-label">📥 Devolver PDV</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Clique no PDV com status "Entregue" → aba <strong>Devolução</strong>.</div></div>
+      <div class="step"><div class="snum">2</div><div class="stxt">Confirme os itens, colete assinatura e confirme. PDF gerado automaticamente.</div></div>
+    </div>
+
+    <div class="steps-label">📦 Entrega em massa</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt"><strong>Celular:</strong> toque em Modo Seleção. <strong>PC:</strong> marque as caixas de seleção dos PDVs.</div></div>
+      <div class="step"><div class="snum">2</div><div class="stxt">Clique em <strong>Entregas em Massa</strong> — um formulário + uma assinatura, PDF para cada ponto.</div></div>
+    </div>
+
+    <div class="steps-label">🔄 Transferir terminal</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Clique no PDV que vai receber → <strong>Transferência</strong> → <strong>Trazer</strong>.</div></div>
+      <div class="step"><div class="snum">2</div><div class="stxt">Selecione o terminal e confirme.</div></div>
+    </div>
+    <div class="tip">💡 Terminais com avaria aparecem riscados e não podem ser selecionados.</div>
+
+    <div class="steps-label">🔧 Registrar avaria</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Clique no PDV → <strong>Troca com Avaria</strong>.</div></div>
+      <div class="step"><div class="snum">2</div><div class="stxt">Escolha o terminal com defeito e o tipo do problema.</div></div>
+      <div class="step"><div class="snum">3</div><div class="stxt">Escolha um substituto do estoque e confirme.</div></div>
+    </div>
+    <div class="alert"><span class="ico">⚠️</span>Se fechar a janela sem confirmar, você <strong>perde a assinatura e todos os dados</strong>. Confirme sempre antes de fechar.</div>
+
+    <hr>
+    <div class="steps-label">Dúvidas frequentes</div>
+    <div class="faq-list">
+      <div class="faq"><div class="faq-q"><span>Preciso desfazer uma entrega?</span><span class="faq-arr">›</span></div><div class="faq-a">Use <strong>Voltar Status</strong> — atenção: apaga o protocolo do sistema.</div></div>
+      <div class="faq"><div class="faq-q"><span>PDV não vai operar mais?</span><span class="faq-arr">›</span></div><div class="faq-a">Selecione e clique em <strong>Desativar</strong>.</div></div>
+      <div class="faq"><div class="faq-q"><span>Preciso reenviar e-mail ao parceiro?</span><span class="faq-arr">›</span></div><div class="faq-a">Abra o PDV → botão <strong>Reenviar e-mail</strong>.</div></div>
+    </div>
+  </div>
+
+  <!-- ══ 4 ESTOQUE ══ -->
+  <div class="section" id="sec3">
+    <div class="sec-header">
+      <div class="sec-icon">📦</div>
+      <div>
+        <div class="sec-title">Estoque</div>
+        <div class="sec-desc">Tela de consulta: terminais livres, insumos e aparelhos bloqueados por avaria ou perda.</div>
+      </div>
+    </div>
+    <div class="bc"><span>Menu lateral</span><span class="bc-sep">›</span><span class="bc-cur">Estoque</span></div>
+    <div class="alert info"><span class="ico">ℹ️</span>Tela <strong>somente leitura</strong> — transferências são feitas em Pontos de Venda.</div>
+
+    <div class="steps-label">Ver disponibilidade</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt"><strong>Terminais:</strong> modelos com quantidade disponível em verde.</div></div>
+      <div class="step"><div class="snum">2</div><div class="stxt"><strong>Insumos:</strong> carregadores, cabos e outros itens disponíveis.</div></div>
+      <div class="step"><div class="snum">3</div><div class="stxt">Use o campo de busca para filtrar por modelo.</div></div>
+    </div>
+    <div class="tip">💡 O número verde = total menos avaria/perda.</div>
+
+    <div class="steps-label">Ver aparelhos com problema</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Clique no ícone ⚠️ amarelo ao lado do modelo.</div></div>
+      <div class="step"><div class="snum">2</div><div class="stxt">Janela mostra cada serial: tipo, origem, quem registrou e quando.</div></div>
+    </div>
+
+    <div class="steps-label">Ver todos os seriais</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Clique no botão <strong>i</strong> do modelo → janela com todos os seriais → <strong>Copiar</strong>.</div></div>
+    </div>
+
+    <div class="steps-label">Histórico de movimentações</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Clique em <strong>Histórico</strong> → lista com quem fez, o que fez e quando.</div></div>
+    </div>
+    <div class="alert"><span class="ico">⚠️</span>Histórico mostra só movimentações do estoque central. Transferências em PDVs não aparecem aqui.</div>
+    <div class="step"><div class="snum">🔄</div><div class="stxt">Tela <strong>não atualiza sozinha</strong>. Clique em <strong>Atualizar</strong> para recarregar.</div></div>
+
+    <hr>
+    <div class="steps-label">Dúvidas frequentes</div>
+    <div class="faq-list">
+      <div class="faq"><div class="faq-q"><span>Não acho um serial específico?</span><span class="faq-arr">›</span></div><div class="faq-a">Busca é por modelo. Clique no <strong>i</strong> e use <strong>Ctrl+F</strong> do navegador para buscar o serial dentro da janela.</div></div>
+      <div class="faq"><div class="faq-q"><span>Preciso transferir um terminal?</span><span class="faq-arr">›</span></div><div class="faq-a">Vá para a aba <strong>Pontos de Venda</strong> — é lá que as transferências são feitas.</div></div>
+    </div>
+  </div>
+
+  <!-- ══ 5 CARTÕES ══ -->
+  <div class="section" id="sec4">
+    <div class="sec-header">
+      <div class="sec-icon">💳</div>
+      <div>
+        <div class="sec-title">Cartões Cashless</div>
+        <div class="sec-desc">Cadastre parceiros, entregue cartões com assinatura, registre devoluções e gere PDFs.</div>
+      </div>
+    </div>
+    <div class="bc"><span>Menu lateral</span><span class="bc-sep">›</span><span class="bc-cur">Cartões</span></div>
+    <div class="alert info"><span class="ico">💡</span>Não confunda com a sub-aba "Cartões" no Fechamento — aquela é só resumo. <strong>É aqui que você opera.</strong></div>
+
+    <div class="steps-label">👤 Cadastrar parceiro</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Clique em <strong>+ Novo Parceiro</strong>.</div></div>
+      <div class="step"><div class="snum">2</div><div class="stxt">Preencha: Nome, Empresa, CPF e Telefone.</div></div>
+      <div class="step"><div class="snum">3</div><div class="stxt">Estrangeiro? Ative <strong>Operação Internacional</strong> → <strong>Salvar</strong>.</div></div>
+    </div>
+    <div class="alert"><span class="ico">⚠️</span>Não cadastre o mesmo parceiro duas vezes — o sistema sobrescreve sem avisar.</div>
+
+    <div class="steps-label">📤 Entregar cartões</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Clique na linha do parceiro → aba <strong>Entrega</strong> → modelo e quantidade.</div></div>
+      <div class="step"><div class="snum">2</div><div class="stxt">Colete assinatura → <strong>Confirmar Entrega</strong>. Estoque diminui automaticamente.</div></div>
+    </div>
+
+    <div class="steps-label">📥 Registrar devolução</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Linha do parceiro → aba <strong>Devolução</strong>.</div></div>
+      <div class="step"><div class="snum">2</div><div class="stxt">Informe: quantos usados em compras e quantos voltaram sem uso.</div></div>
+      <div class="step"><div class="snum">3</div><div class="stxt">Se faltar cartão, sistema pergunta se marca como perda. Colete assinatura e confirme.</div></div>
+    </div>
+    <div class="tip">💡 Devolução total? Botão roxo <strong>Devolução total</strong> diretamente na linha do parceiro.</div>
+
+    <div class="steps-label">📄 Gerar PDF do protocolo</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Botão azul <strong>PDF ▼</strong> na linha do parceiro → escolha: Entrega, Devolução ou Perdidos.</div></div>
+    </div>
+    <div class="alert"><span class="ico">⚠️</span>Sem assinatura, <strong>a entrega ou devolução não pode ser confirmada.</strong></div>
+
+    <hr>
+    <div class="steps-label">Dúvidas frequentes</div>
+    <div class="faq-list">
+      <div class="faq"><div class="faq-q"><span>Parceiro estrangeiro sem CPF?</span><span class="faq-arr">›</span></div><div class="faq-a">Ative o toggle <strong>Operação Internacional</strong> antes de salvar.</div></div>
+      <div class="faq"><div class="faq-q"><span>Quantidade ficou errada?</span><span class="faq-arr">›</span></div><div class="faq-a">Use <strong>Aumentar quantidade</strong> (deu mais além do registrado) ou <strong>Corrigir valor</strong> (registrou número errado).</div></div>
+    </div>
+  </div>
+
+  <!-- ══ 6 FECHAMENTO ══ -->
+  <div class="section" id="sec5">
+    <div class="sec-header">
+      <div class="sec-icon">💲</div>
+      <div>
+        <div class="sec-title">Fechamento</div>
+        <div class="sec-desc">Última tela antes de ir embora: cartões, avarias, despesas e pré-fechamento.</div>
+      </div>
+    </div>
+    <div class="bc"><span>Menu lateral</span><span class="bc-sep">›</span><span class="bc-cur">Fechamento</span></div>
+    <div class="alert info"><span class="ico">ℹ️</span>Três abas internas: <strong>Cartões · Avarias/Perdas · Despesas</strong></div>
+
+    <div class="steps-label">💳 Aba Cartões</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Veja os 7 números coloridos no topo mostrando o status dos cartões cashless.</div></div>
+      <div class="step"><div class="snum">2</div><div class="stxt">Confira quem ainda tem cartão em mãos e resolva as pendências antes de continuar.</div></div>
+    </div>
+
+    <div class="steps-label">⚠️ Aba Avarias/Perdas</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Clique na aba → filtre por setor ou tipo → <strong>Gerar PDF</strong>. Baixa automaticamente.</div></div>
+    </div>
+
+    <div class="steps-label">💰 Aba Despesas</div>
+    <div class="grid2">
+      <div class="card"><div class="card-title">Despesa da operação</div><div class="card-txt"><strong>+ Adicionar despesa</strong> → tipo, valor, data, comprovante → <strong>Salvar</strong>.</div></div>
+      <div class="card"><div class="card-title" style="color:#A78BFA">Gasto do bolso</div><div class="card-txt"><strong>+ Adicionar reembolso</strong> → só você e gestores veem.</div></div>
+    </div>
+
+    <div class="steps-label">🏁 Enviar Pré-Fechamento</div>
+    <div class="alert"><span class="ico">⚠️</span>Só faça quando o evento terminar e <strong>todos os PDVs tiverem sido devolvidos.</strong></div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Aba Cartões → botão azul <strong>Enviar Pré Fechamento</strong>.</div></div>
+      <div class="step"><div class="snum">2</div><div class="stxt">Sistema verifica PDVs. Se algum pendente, aparece aviso — você pode continuar ou resolver.</div></div>
+      <div class="step"><div class="snum">3</div><div class="stxt">Confirme — OS atualiza no ClickUp automaticamente.</div></div>
+    </div>
+    <div class="alert ok"><span class="ico">✅</span>Pronto! Evento encerrado no sistema. Você pode começar o retorno.</div>
+
+    <hr>
+    <div class="steps-label">Dúvidas frequentes</div>
+    <div class="faq-list">
+      <div class="faq"><div class="faq-q"><span>Não encontrei meu reembolso?</span><span class="faq-arr">›</span></div><div class="faq-a">Você só vê os seus. Gestores veem todos.</div></div>
+      <div class="faq"><div class="faq-q"><span>O comprovante não abre?</span><span class="faq-arr">›</span></div><div class="faq-a">Clique no ícone — ele abre em uma nova janela do navegador.</div></div>
+    </div>
+  </div>
+
+  <!-- ══ 7 REPORT ══ -->
+  <div class="section" id="sec6">
+    <div class="sec-header">
+      <div class="sec-icon">🚨</div>
+      <div>
+        <div class="sec-title">Report Operacional</div>
+        <div class="sec-desc">Registre qualquer chamado em 8 cliques. Terminal travado, problema com cartão, dúvida de operador.</div>
+      </div>
+    </div>
+    <div class="bc"><span>Menu lateral</span><span class="bc-sep">›</span><span class="bc-cur">Report Operacional</span></div>
+
+    <div class="steps-label">📝 Registrar chamado</div>
+    <div class="steps">
+      <div class="step"><div class="snum">1</div><div class="stxt">Clique em <strong>Novo Report</strong>.</div></div>
+      <div class="step"><div class="snum">2</div><div class="stxt">O assistente guia por 8 perguntas — a tela avança sozinha quando você clica.</div></div>
+    </div>
+
+    <div class="grid8">
+      <div class="p8"><div class="p8-num">PASSO 1</div><div class="p8-txt">Tipo de ponto de venda</div></div>
+      <div class="p8"><div class="p8-num">PASSO 2</div><div class="p8-txt">Categoria do problema</div></div>
+      <div class="p8"><div class="p8-num">PASSO 3</div><div class="p8-txt">Problema específico</div></div>
+      <div class="p8"><div class="p8-num">PASSO 4</div><div class="p8-txt">Maquininha envolvida</div></div>
+      <div class="p8"><div class="p8-num">PASSO 5</div><div class="p8-txt">Modelo do terminal</div></div>
+      <div class="p8"><div class="p8-num">PASSO 6</div><div class="p8-txt">Como foi a resolução</div></div>
+      <div class="p8"><div class="p8-num">PASSO 7</div><div class="p8-txt">Observação (opcional)</div></div>
+      <div class="p8 hl"><div class="p8-num">PASSO 8</div><div class="p8-txt">Revisão → <strong>Salvar Report</strong></div></div>
+    </div>
+    <div class="tip">💡 Clicou errado? No passo 8 você pode clicar em qualquer linha para corrigir.</div>
+
+    <div class="steps">
+      <div class="step"><div class="snum">3</div><div class="stxt">Confirmação aparece com o ID do registro → <strong>Fechar</strong>.</div></div>
+    </div>
+    <div class="alert"><span class="ico">⚠️</span><strong>Não é possível editar ou apagar</strong> um chamado após salvo. Se errou, registre observação no próximo.</div>
+
+    <hr>
+    <div class="steps-label">Dúvidas frequentes</div>
+    <div class="faq-list">
+      <div class="faq"><div class="faq-q"><span>Não encontrei o tipo do meu PDV?</span><span class="faq-arr">›</span></div><div class="faq-a">Escolha o mais parecido — os tipos são fixos no sistema.</div></div>
+      <div class="faq"><div class="faq-q"><span>Fechei o assistente sem salvar?</span><span class="faq-arr">›</span></div><div class="faq-a">O chamado foi perdido — abra um novo e preencha novamente.</div></div>
+      <div class="faq"><div class="faq-q"><span>Os gráficos não atualizaram?</span><span class="faq-arr">›</span></div><div class="faq-a">Mude de aba e volte — os dados são carregados ao entrar na tela.</div></div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<div class="footer">
+  <span>Zig · Guia Técnico ZOPS</span>
+  <span id="fsec">Seção 1 de 7</span>
+</div>
+
+<script>
+// ── NAV BUTTONS ──
+// Usa touchend + click para máxima compatibilidade mobile
+document.querySelectorAll('.nav-btn').forEach(function(btn) {
+  function activate(e) {
+    e.preventDefault();
+    var idx = parseInt(btn.getAttribute('data-sec'));
+
+    // Atualiza seções
+    document.querySelectorAll('.section').forEach(function(s) { s.classList.remove('active'); });
+    document.getElementById('sec' + idx).classList.add('active');
+
+    // Atualiza botões
+    document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+
+    // Atualiza barra de progresso
+    document.querySelectorAll('.prog-seg').forEach(function(s, i) {
+      s.classList.toggle('done', i <= idx);
+    });
+
+    // Atualiza footer
+    document.getElementById('fsec').textContent = 'Seção ' + (idx + 1) + ' de 7';
+
+    // Rola para o topo
+    window.scrollTo(0, 0);
+
+    // Centraliza o botão ativo na nav
+    btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }
+
+  btn.addEventListener('touchend', activate, { passive: false });
+  btn.addEventListener('click', activate);
+});
+
+// ── FAQ ──
+document.querySelectorAll('.faq-q').forEach(function(q) {
+  function toggle(e) {
+    e.preventDefault();
+    q.parentElement.classList.toggle('open');
+  }
+  q.addEventListener('touchend', toggle, { passive: false });
+  q.addEventListener('click', toggle);
+});
+</script>
+
+</body>
+</html>
